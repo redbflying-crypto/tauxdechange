@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertisseur CHF/EUR</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .converter-box {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .currency-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .currency-select {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .currency-select:hover {
+            border-color: #667eea;
+        }
+
+        .currency-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .amount-input {
+            flex: 2;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+
+        .amount-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .swap-button {
+            display: block;
+            margin: 0 auto 25px;
+            width: 60px;
+            height: 60px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .swap-button:hover {
+            transform: rotate(180deg) scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .swap-button:active {
+            transform: rotate(180deg) scale(0.95);
+        }
+
+        .rate-info {
+            text-align: center;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .rate-label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .rate-value {
+            color: #333;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .result {
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .result-amount {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .result-currency {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            padding: 20px;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .refresh-button {
+            display: block;
+            margin: 20px auto 0;
+            padding: 12px 30px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .refresh-button:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .spin {
+            animation: spin 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1💱 Convertisseur CHF/EUR</h1>
+        <p class="subtitle">Taux de change en temps réel via Yahoo Finance</p>
+
+        <div class="converter-box">
+            <!-- From Currency -->
+            <div class="currency-row">
+                <input type="number" id="amount" class="amount-input" value="1" min="0" step="0.01" placeholder="Montant">
+                <select id="fromCurrency" class="currency-select">
+                    <option value="CHF">CHF</option>
+                    <option value="EUR">EUR</option>
+                </select>
+            </div>
+
+            <!-- Swap Button -->
+            <button class="swap-button" id="swapBtn" title="Inverser les devises">⇅</button>
+
+            <!-- To Currency -->
+            <div class="currency-row">
+                <input type="text" id="result" class="amount-input" readonly placeholder="Résultat">
+                <select id="toCurrency" class="currency-select">
+                    <option value="EUR">EUR</option>
+                    <option value="CHF">CHF</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Rate Information -->
+        <div class="rate-info" id="rateInfo">
+            <div class="rate-label">Taux de change actuel</div>
+            <div class="rate-value" id="rateValue">Chargement...</div>
+        </div>
+
+        <!-- Result Display -->
+        <div class="result" id="resultDisplay" style="display: none;">
+            <div class="result-amount" id="resultAmount">-</div>
+            <div class="result-currency" id="resultText">-</div>
+        </div>
+
+        <!-- Error Display -->
+        <div class="error" id="errorDisplay" style="display: none;"></div>
+
+        <!-- Refresh Button -->
+        <button class="refresh-button" id="refreshBtn">🔄 Actualiser le taux</button>
+    </div>
+
+    <script>
+        const amountInput = document.getElementById('amount');
+        const fromCurrencySelect = document.getElementById('fromCurrency');
+        const toCurrencySelect = document.getElementById('toCurrency');
+        const swapBtn = document.getElementById('swapBtn');
+        const resultInput = document.getElementById('result');
+        const rateValue = document.getElementById('rateValue');
+        const resultDisplay = document.getElementById('resultDisplay');
+        const resultAmount = document.getElementById('resultAmount');
+        const resultText = document.getElementById('resultText');
+        const errorDisplay = document.getElementById('errorDisplay');
+        const refreshBtn = document.getElementById('refreshBtn');
+
+        // Variables pour stocker le taux
+        let currentRate = null;
+        let fromCurrency = 'CHF';
+        let toCurrency = 'EUR';
+
+        // Fonction pour récupérer le taux de change
+        async function fetchRate() {
+            try {
+                errorDisplay.style.display = 'none';
+                rateValue.textContent = 'Chargement...';
+
+                const response = await fetch(`/api/rate/${fromCurrency}/${toCurrency}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                currentRate = data.rate;
+                rateValue.textContent = `1 ${fromCurrency} = ${currentRate.toFixed(4)} ${toCurrency}`;
+
+                // Calculer et afficher le résultat
+                calculateConversion();
+
+            } catch (error) {
+                errorDisplay.textContent = error.message;
+                errorDisplay.style.display = 'block';
+                rateValue.textContent = 'Erreur de chargement';
+                console.error('Erreur:', error);
+            }
+        }
+
+        // Fonction pour calculer la conversion
+        function calculateConversion() {
+            const amount = parseFloat(amountInput.value);
+
+            if (isNaN(amount) || amount < 0 || !currentRate) {
+                resultInput.value = '';
+                resultDisplay.style.display = 'none';
+                return;
+            }
+
+            const converted = (amount * currentRate).toFixed(2);
+            resultInput.value = converted;
+
+            // Afficher le résultat formaté
+            resultAmount.textContent = `${converted} ${toCurrency}`;
+            resultText.textContent = `${amount} ${fromCurrency} = ${converted} ${toCurrency}`;
+            resultDisplay.style.display = 'block';
+        }
+
+        // Fonction pour inverser les devises
+        function swapCurrencies() {
+            // Animation de rotation
+            swapBtn.classList.add('spin');
+            setTimeout(() => swapBtn.classList.remove('spin'), 500);
+
+            // Échanger les devises
+            const temp = fromCurrency;
+            fromCurrency = toCurrency;
+            toCurrency = temp;
+
+            // Mettre à jour les selects
+            fromCurrencySelect.value = fromCurrency;
+            toCurrencySelect.value = toCurrency;
+
+            // Récupérer le nouveau taux et calculer
+            fetchRate();
+        }
+
+        // Event Listeners
+        amountInput.addEventListener('input', calculateConversion);
+
+        fromCurrencySelect.addEventListener('change', (e) => {
+            fromCurrency = e.target.value;
+            // S'assurer que l'autre devise est différente
+            if (fromCurrency === toCurrency) {
+                toCurrency = fromCurrency === 'CHF' ? 'EUR' : 'CHF';
+                toCurrencySelect.value = toCurrency;
+            }
+            fetchRate();
+        });
+
+        toCurrencySelect.addEventListener('change', (e) => {
+            toCurrency = e.target.value;
+            // S'assurer que l'autre devise est différente
+            if (toCurrency === fromCurrency) {
+                fromCurrency = toCurrency === 'CHF' ? 'EUR' : 'CHF';
+                fromCurrencySelect.value = fromCurrency;
+            }
+            fetchRate();
+        });
+
+        swapBtn.addEventListener('click', swapCurrencies);
+        refreshBtn.addEventListener('click', fetchRate);
+
+        // Chargement initial
+        fetchRate();
+
+        // Actualiser le taux toutes les 60 secondes
+        setInterval(fetchRate, 60000);
+    </script>
+</body>
+</html>
